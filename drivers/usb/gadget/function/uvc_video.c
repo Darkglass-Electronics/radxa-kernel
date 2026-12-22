@@ -363,7 +363,7 @@ uvc_video_complete(struct usb_ep *ep, struct usb_request *req)
 #endif
 	spin_unlock_irqrestore(&video->req_lock, flags);
 
-	if (uvc->state == UVC_STATE_STREAMING)
+	if (video->enabled && uvc->state == UVC_STATE_STREAMING)
 		queue_work(video->async_wq, &video->pump);
 }
 
@@ -476,7 +476,7 @@ static void uvcg_video_pump(struct work_struct *work)
 	/* video->max_payload_size is only set when using bulk transfer */
 	bool is_bulk = video->max_payload_size;
 
-	while (video->ep->enabled) {
+	while (video->enabled && video->ep->enabled) {
 		/*
 		 * Retrieve the first available USB request, protected by the
 		 * request lock.
@@ -577,6 +577,7 @@ int uvcg_video_enable(struct uvc_video *video, int enable)
 	opts = fi_to_f_uvc_opts(uvc->func.fi);
 
 	if (!enable) {
+		video->enabled = false;
 		cancel_work_sync(&video->pump);
 		uvcg_queue_cancel(&video->queue, 0);
 
@@ -605,6 +606,7 @@ int uvcg_video_enable(struct uvc_video *video, int enable)
 		video->encode = video->queue.use_sg ?
 			uvc_video_encode_isoc_sg : uvc_video_encode_isoc;
 
+	video->enabled = true;
 	video->req_int_count = 0;
 
 	queue_work(video->async_wq, &video->pump);

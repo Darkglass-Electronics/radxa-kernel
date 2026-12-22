@@ -121,6 +121,9 @@ struct uvc_video {
 
 	struct uvc_video_queue queue;
 	unsigned int fid;
+
+	/* whether video stream is enabled */
+	bool enabled;
 };
 
 enum uvc_state {
